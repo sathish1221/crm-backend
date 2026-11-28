@@ -2,7 +2,7 @@
 import dns from "node:dns";
 
 // Configure DNS before loading application/database modules
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+// dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const { default: app } = await import("./app.js");
 const { env } = await import("./config/env.js");
