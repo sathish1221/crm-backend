@@ -2,7 +2,7 @@ import dns from "node:dns";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 
-// Configure DNS before connecting to MongoDB
+// Configure DNS before MongoDB connection
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 // Load application modules after DNS configuration
@@ -12,26 +12,26 @@ const { User } = await import("../modules/users/user.model.js");
 
 async function seedAdmin() {
   try {
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+    const name = process.env.ADMIN_NAME?.trim() || "CRM Administrator";
+
+    if (!email || !password || password.length < 10) {
+      throw new Error(
+        "Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 10 characters) in environment variables.",
+      );
+    }
+
     console.log("Connecting to MongoDB...");
 
     await connectDatabase();
 
     console.log("MongoDB connected successfully");
 
-    const email = process.env.ADMIN_EMAIL?.toLowerCase();
-    const password = process.env.ADMIN_PASSWORD;
-    const name = process.env.ADMIN_NAME || "CRM Administrator";
-
-    if (!email || !password || password.length < 10) {
-      throw new Error(
-        "Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 10 characters) in .env",
-      );
-    }
-
     const existing = await User.findOne({ email });
 
     if (existing) {
-      console.log(`Admin already exists: ${email}`);
+      console.log("Admin account already exists.");
       return;
     }
 
@@ -44,7 +44,10 @@ async function seedAdmin() {
       role: "admin",
     });
 
-    console.log(`Admin user created successfully: ${email}`);
+    console.log("Admin user created successfully.");
+  } catch (error) {
+    console.error("Admin seeding failed:", error);
+    throw error;
   } finally {
     if (mongoose.connection.readyState !== 0) {
       await mongoose.connection.close();
@@ -53,7 +56,6 @@ async function seedAdmin() {
   }
 }
 
-seedAdmin().catch((error) => {
-  console.error("Admin seeding failed:", error);
+seedAdmin().catch(() => {
   process.exitCode = 1;
 });
